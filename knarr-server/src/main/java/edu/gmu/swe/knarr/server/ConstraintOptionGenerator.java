@@ -244,8 +244,12 @@ public class ConstraintOptionGenerator {
 				return new UnaryOperation(op, p[0].getInt(), createExpr(exp.getArgs()[0]));
 			}
 			case Z3_OP_BV2INT:
-				op = Operator.BV2I;
-				break;
+				// Z3's bv2int is unsigned; Green's BV2I is translated as the signed value
+				// (Z3 then expands it to an ite over the unsigned bv2int). Mapping bv2int to
+				// BV2I directly applied the sign correction a second time on re-translation.
+				// Signed value of the vector zero-extended by one bit = unsigned value.
+				return new UnaryOperation(Operator.BV2I,
+						new UnaryOperation(Operator.ZERO_EXT, 1, createExpr(exp.getArgs()[0])));
 			case Z3_OP_SIGN_EXT:
 				op = Operator.SIGN_EXT;
 				Parameter[] p = exp.getFuncDecl().getParameters();
