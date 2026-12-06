@@ -226,6 +226,9 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
 
     @Override
     public Tag onLongConvert(int opcode, long value, Tag tag) {
+        if (!Tag.isEmpty(tag)) {
+            OverflowMonitor.checkLongConvert(opcode, value);
+        }
         Expression e = ExpressionBuilder.exprForLong(tag, value);
         Expression result = ExpressionBuilder.convert(opcode, e);
         return result == null ? tag : Tag.of(result);
@@ -742,6 +745,9 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
      */
     @Override
     public Tag onMathRound(boolean isFloat, double value, Tag tag) {
+        if (!Tag.isEmpty(tag)) {
+            OverflowMonitor.checkRound(isFloat, value);
+        }
         Expression e = isFloat ? ExpressionBuilder.exprForFloat(tag, (float) value)
                 : ExpressionBuilder.exprForDouble(tag, value);
         Expression rounded = new UnaryOperation(Operator.ROUND, e);
