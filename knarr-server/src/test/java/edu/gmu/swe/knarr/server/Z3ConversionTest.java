@@ -116,6 +116,37 @@ public class Z3ConversionTest {
         assertTrue(satDirect(and(a7, new BinaryOperation(Operator.EQ, new BinaryOperation(Operator.MOD, a, ic(2)), ic(-1)))));
     }
 
+    /** Java's double remainder (GAPS.md D2): sign of the dividend, -7.5 % 2.0 == -1.5. */
+    @Test
+    public void realModuloFollowsJava() {
+        za.ac.sun.cs.green.expr.RealVariable x = new za.ac.sun.cs.green.expr.RealVariable("x", -100.0, 100.0);
+        Expression mod = new BinaryOperation(Operator.MOD, x, new RealConstant(2.0));
+        Expression xNeg = new BinaryOperation(Operator.EQ, x, new RealConstant(-7.5));
+        assertTrue(satDirect(and(xNeg, new BinaryOperation(Operator.EQ, mod, new RealConstant(-1.5)))));
+        assertFalse(satDirect(and(xNeg, new BinaryOperation(Operator.EQ, mod, new RealConstant(0.5)))));
+        Expression xPos = new BinaryOperation(Operator.EQ, x, new RealConstant(7.5));
+        assertTrue(satDirect(and(xPos, new BinaryOperation(Operator.EQ, mod, new RealConstant(1.5)))));
+        // x % 2.0 == 0 for some x in (2, 5): x == 4
+        Expression range = and(new BinaryOperation(Operator.GT, x, new RealConstant(2.0)),
+                new BinaryOperation(Operator.LT, x, new RealConstant(5.0)));
+        Expression zero = new BinaryOperation(Operator.EQ, mod, new RealConstant(0.0));
+        assertTrue(satDirect(and(range, zero)));
+        assertFalse(satDirect(and(and(range, zero), new BinaryOperation(Operator.NE, x, new RealConstant(4.0)))));
+    }
+
+    /** Three-way compare value (GAPS.md D4): Double.compare(x, 3.0) == 1 iff x > 3.0. */
+    @Test
+    public void compareValueIsThreeWay() {
+        za.ac.sun.cs.green.expr.RealVariable x = new za.ac.sun.cs.green.expr.RealVariable("x", -100.0, 100.0);
+        Expression c = new RealConstant(3.0);
+        Expression value = new za.ac.sun.cs.green.expr.NaryOperation(Operator.ITE,
+                new BinaryOperation(Operator.LT, x, c), ic(-1),
+                new za.ac.sun.cs.green.expr.NaryOperation(Operator.ITE, new BinaryOperation(Operator.EQ, x, c), ic(0), ic(1)));
+        Expression isOne = new BinaryOperation(Operator.EQ, value, ic(1));
+        assertTrue(satDirect(and(isOne, new BinaryOperation(Operator.EQ, x, new RealConstant(50.0)))));
+        assertFalse(satDirect(and(isOne, new BinaryOperation(Operator.LE, x, c))));
+    }
+
     /**
      * Direct translation and check, as uncertaintree-mode2's Mode2SolverServer does (no
      * ConstraintOptionGenerator, which rebuilds expressions and does not know every Z3

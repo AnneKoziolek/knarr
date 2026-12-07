@@ -5,6 +5,7 @@ import edu.neu.ccs.prl.galette.internal.runtime.symbolic.SymbolicOpcodes;
 import za.ac.sun.cs.green.expr.BinaryOperation;
 import za.ac.sun.cs.green.expr.BVConstant;
 import za.ac.sun.cs.green.expr.Expression;
+import za.ac.sun.cs.green.expr.NaryOperation;
 import za.ac.sun.cs.green.expr.IntConstant;
 import za.ac.sun.cs.green.expr.Operation.Operator;
 import za.ac.sun.cs.green.expr.RealConstant;
@@ -32,6 +33,25 @@ public final class ExpressionBuilder {
         }
         Object label = Tag.getLabels(tag)[0];
         return (Expression) label;
+    }
+
+    /**
+     * The value of a compare result ({@code -1}, {@code 0} or {@code 1}) as an int expression.
+     * A {@link CmpDifference} stands for {@code l - r}, which is exact only where an
+     * {@code IF<cond>} compares it with zero; any other use (an {@code IF_ICMPxx} with another
+     * value, arithmetic, a switch) needs the three-way value
+     * {@code ITE(l < r, -1, ITE(l == r, 0, 1))} (GAPS.md D4, 2026-12-07). NaN operands are not
+     * modelled. Other expressions are returned unchanged.
+     */
+    public static Expression cmpValue(Expression e) {
+        if (!(e instanceof CmpDifference)) {
+            return e;
+        }
+        CmpDifference d = (CmpDifference) e;
+        return new NaryOperation(Operator.ITE, new BinaryOperation(Operator.LT, d.left(), d.right()),
+                intConstant(-1),
+                new NaryOperation(Operator.ITE, new BinaryOperation(Operator.EQ, d.left(), d.right()),
+                        intConstant(0), intConstant(1)));
     }
 
     public static Expression exprForLong(Tag tag, long value) {
@@ -205,8 +225,10 @@ public final class ExpressionBuilder {
             case SymbolicOpcodes.FDIV:
                 return new BinaryOperation(Operator.DIV, l, r);
             case SymbolicOpcodes.FREM:
-                // JPF/Choco doesn't support real MOD; original code returned null.
-                return null;
+                // Java's remainder (sign of the dividend); Z3JavaTranslator encodes MOD on
+                // reals as l - r * trunc(l / r). Returning null gave the result the union tag,
+                // so x % c carried the expression of x (GAPS.md D2, 2026-12-07).
+                return new BinaryOperation(Operator.MOD, l, r);
             case SymbolicOpcodes.FCMPL:
             case SymbolicOpcodes.FCMPG:
                 return null;
@@ -230,7 +252,8 @@ public final class ExpressionBuilder {
             case SymbolicOpcodes.DDIV:
                 return new BinaryOperation(Operator.DIV, l, r);
             case SymbolicOpcodes.DREM:
-                return null;
+                // See FREM.
+                return new BinaryOperation(Operator.MOD, l, r);
             default:
                 return null;
         }

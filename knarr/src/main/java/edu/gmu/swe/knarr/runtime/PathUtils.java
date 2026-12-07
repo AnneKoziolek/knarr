@@ -145,23 +145,22 @@ public class PathUtils {
     }
 
     /**
-     * Records constraints for a {@code TABLESWITCH} instruction. Adds the
-     * limit constraint ({@code lExp in [min, max]}) plus a {@code != i}
-     * disequation for every key {@code i} in the range that does not match
-     * the runtime value {@code v}.
+     * Records the constraint of a {@code TABLESWITCH} instruction: {@code lExp == v} if the
+     * runtime value {@code v} selects a case in {@code [min, max]}, and
+     * {@code lExp < min || lExp > max} if it falls to the default arm. (The earlier version
+     * stopped one key early, recorded the range constraint also on the default arm, and recorded
+     * nothing for {@code min == max}; GAPS.md D1, 2026-12-07.)
      */
     public static void addTableSwitchConstraint(Expression lExp, int v, int min, int max) {
         if (lExp == null) return;
         if (!JPFInited) initJPF();
 
-        Operation limit = new BinaryOperation(Operator.LE, lExp, ExpressionBuilder.intConstant(max));
-        limit = new BinaryOperation(Operator.AND, limit,
-                new BinaryOperation(Operator.GE, lExp, ExpressionBuilder.intConstant(min)));
-
-        for (int i = min; i < max; i++) {
-            if (i == v) continue;
-            Expression notTaken = new BinaryOperation(Operator.NE, lExp, ExpressionBuilder.intConstant(i));
-            getCurPC()._addBranchDet(Operator.AND, limit, notTaken);
+        if (min <= v && v <= max) {
+            getCurPC()._addBranchDet(new BinaryOperation(Operator.EQ, lExp, ExpressionBuilder.intConstant(v)));
+        } else {
+            getCurPC()._addBranchDet(new BinaryOperation(Operator.OR,
+                    new BinaryOperation(Operator.LT, lExp, ExpressionBuilder.intConstant(min)),
+                    new BinaryOperation(Operator.GT, lExp, ExpressionBuilder.intConstant(max))));
         }
     }
 

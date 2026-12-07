@@ -68,6 +68,8 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
             // SPI hands them in stack order: value1, value2 with value2 on top.
             Expression l = ExpressionBuilder.exprForInt(t1, v1);
             Expression r = ExpressionBuilder.exprForInt(t2, v2);
+            l = ExpressionBuilder.cmpValue(l);
+            r = ExpressionBuilder.cmpValue(r);
 
             // Short-circuit for ADD/SUB with neutral 0 — preserve the surviving
             // operand's tag rather than wrapping.
@@ -89,7 +91,7 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
         if (!enter()) return tag;
         try {
             OverflowMonitor.checkIntUnary(opcode, value);
-            Expression e = ExpressionBuilder.exprForInt(tag, value);
+            Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, value));
             Expression result = ExpressionBuilder.intUnary(opcode, e);
             return result == null ? tag : Tag.of(result);
         } finally {
@@ -135,7 +137,7 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
         if (!(label instanceof Expression)) {
             return tag;
         }
-        Expression result = ExpressionBuilder.convert(opcode, (Expression) label);
+        Expression result = ExpressionBuilder.convert(opcode, ExpressionBuilder.cmpValue((Expression) label));
         return result == null ? tag : Tag.of(result);
     }
 
@@ -270,8 +272,8 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
         // call to break recursion from hashCode-of-deep-tree.
         if (!enter()) return;
         try {
-            Expression l = ExpressionBuilder.exprForInt(t1, v1);
-            Expression r = ExpressionBuilder.exprForInt(t2, v2);
+            Expression l = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(t1, v1));
+            Expression r = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(t2, v2));
             boolean taken = evalCmpBranch(opcode, v1, v2);
             PathUtils.addCmpConstraint(opcode, l, r, taken);
         } finally {
@@ -293,13 +295,13 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
 
     @Override
     public void onTableSwitch(int opcode, int value, Tag tag, int min, int max) {
-        Expression e = ExpressionBuilder.exprForInt(tag, value);
+        Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, value));
         PathUtils.addTableSwitchConstraint(e, value, min, max);
     }
 
     @Override
     public void onLookupSwitch(int opcode, int value, Tag tag, int[] keys) {
-        Expression e = ExpressionBuilder.exprForInt(tag, value);
+        Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, value));
         // Find taken arm: index into keys, or keys.length for default.
         int takenArm = keys.length;
         for (int i = 0; i < keys.length; i++) {
