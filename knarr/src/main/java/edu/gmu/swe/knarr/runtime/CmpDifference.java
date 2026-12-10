@@ -15,13 +15,25 @@ import za.ac.sun.cs.green.expr.Expression;
  * sign matches the compare result.
  */
 public final class CmpDifference extends BinaryOperation {
-    private final Expression left;
-    private final Expression right;
+    /*
+     * Explicit, because path conditions are serialized in the instrumented JVM (where the
+     * Galette agent adds members, so the implicit UID differs) and read in a plain JVM.
+     * The value is the implicit UID of this class on a plain JVM, so solvers built from
+     * the earlier source still read it.
+     */
+    private static final long serialVersionUID = 8336277772487734593L;
+
+    /**
+     * For deserialization only: Green's {@link Expression} is {@link java.io.Externalizable},
+     * which needs a public no-argument constructor. {@link BinaryOperation#readExternal}
+     * restores the operator and both operands.
+     */
+    public CmpDifference() {
+        super();
+    }
 
     public CmpDifference(Expression left, Expression right) {
         super(Operator.SUB, left, right);
-        this.left = left;
-        this.right = right;
     }
 
     public Expression left() {
