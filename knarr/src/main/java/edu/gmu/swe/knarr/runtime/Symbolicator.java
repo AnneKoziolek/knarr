@@ -493,11 +493,11 @@ public class Symbolicator {
     }
 
     /** Read the Expression attached to a tagged primitive. Null if untagged. */
-    public static Expression getExpression(int v)     { return extract(Tainter.getTag(v)); }
+    public static Expression getExpression(int v)     { return ExpressionBuilder.cmpValue(extract(Tainter.getTag(v))); }
     public static Expression getExpression(long v)    { return extract(Tainter.getTag(v)); }
-    public static Expression getExpression(byte v)    { return extract(Tainter.getTag(v)); }
-    public static Expression getExpression(char v)    { return extract(Tainter.getTag(v)); }
-    public static Expression getExpression(short v)   { return extract(Tainter.getTag(v)); }
+    public static Expression getExpression(byte v)    { return ExpressionBuilder.cmpValue(extract(Tainter.getTag(v))); }
+    public static Expression getExpression(char v)    { return ExpressionBuilder.cmpValue(extract(Tainter.getTag(v))); }
+    public static Expression getExpression(short v)   { return ExpressionBuilder.cmpValue(extract(Tainter.getTag(v))); }
     public static Expression getExpression(float v)   { return extract(Tainter.getTag(v)); }
     public static Expression getExpression(double v)  { return extract(Tainter.getTag(v)); }
     public static Expression getExpression(boolean v) { return extract(Tainter.getTag(v)); }

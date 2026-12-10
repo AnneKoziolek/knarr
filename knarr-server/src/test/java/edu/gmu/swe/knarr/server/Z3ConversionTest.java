@@ -148,6 +148,27 @@ public class Z3ConversionTest {
     }
 
     /**
+     * (double) Double.compare(x, 3.0) as recorded since 2026-12-10: BV2R of the three-way value.
+     * Before, I2D received the real difference x - 3.0 and the translation of BV2R threw a
+     * ClassCastException (RealExpr to BitVecExpr).
+     */
+    @Test
+    public void compareValueConvertsToReal() {
+        za.ac.sun.cs.green.expr.RealVariable x = new za.ac.sun.cs.green.expr.RealVariable("x", -100.0, 100.0);
+        Expression c = new RealConstant(3.0);
+        Expression value = new za.ac.sun.cs.green.expr.NaryOperation(Operator.ITE,
+                new BinaryOperation(Operator.LT, x, c), ic(-1),
+                new za.ac.sun.cs.green.expr.NaryOperation(Operator.ITE, new BinaryOperation(Operator.EQ, x, c), ic(0), ic(1)));
+        Expression asDouble = new UnaryOperation(Operator.BV2R, value);
+        Expression isMinusOne = new BinaryOperation(Operator.EQ, asDouble, new RealConstant(-1.0));
+        assertTrue(satDirect(and(isMinusOne, new BinaryOperation(Operator.EQ, x, new RealConstant(-50.0)))));
+        assertFalse(satDirect(and(isMinusOne, new BinaryOperation(Operator.GE, x, c))));
+        Expression half = new BinaryOperation(Operator.LT, asDouble, new BinaryOperation(Operator.ADD, new RealConstant(0.5), asDouble));
+        assertFalse("y < 0.5 + y always holds", satDirect(and(new UnaryOperation(Operator.NOT, half),
+                new BinaryOperation(Operator.EQ, x, new RealConstant(1.0)))));
+    }
+
+    /**
      * Direct translation and check, as uncertaintree-mode2's Mode2SolverServer does (no
      * ConstraintOptionGenerator, which rebuilds expressions and does not know every Z3
      * operator). Used for the bounded-integer mode.

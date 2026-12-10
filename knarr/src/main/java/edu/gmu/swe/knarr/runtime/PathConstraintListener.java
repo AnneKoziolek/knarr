@@ -211,7 +211,9 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
     public Tag onIntWiden(int opcode, int value, Tag tag) {
         if (!enter()) return tag;
         try {
-            Expression e = ExpressionBuilder.exprForInt(tag, value);
+            // I2L/I2D on a compare result (e.g. (double) Double.compare(a, b)): the
+            // operand is the int -1/0/1, not the real or long difference l - r.
+            Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, value));
             Expression result = ExpressionBuilder.convert(opcode, e);
             return result == null ? tag : Tag.of(result);
         } finally {
@@ -320,7 +322,7 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
         // now that the SPI allows a Tag return.
         if (!enter()) return tag;
         try {
-            Expression e = ExpressionBuilder.exprForInt(tag, 0);
+            Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, 0));
             Expression incremented =
                     new BinaryOperation(Operator.ADD, e, ExpressionBuilder.intConstant(increment));
             return Tag.of(incremented);
