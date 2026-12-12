@@ -31,6 +31,15 @@ import static edu.neu.ccs.prl.galette.internal.runtime.symbolic.SymbolicOpcodes.
 public final class OverflowMonitor {
     private static int count;
     private static String first;
+    /** Set by record, read and cleared by takeLast: did the last check record an overflow? */
+    private static boolean last;
+    /**
+     * The expressions that the listener built for the results of overflowed operations, by
+     * identity. A client can test whether one of them reaches a path condition or another
+     * expression it reports (UncertainTree todo C6). Reset with the count.
+     */
+    private static final java.util.Set<Object> marked =
+            java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
 
     private OverflowMonitor() {}
 
@@ -46,12 +55,34 @@ public final class OverflowMonitor {
     public static void reset() {
         count = 0;
         first = null;
+        last = false;
+        marked.clear();
     }
 
     private static void record(String what) {
+        last = true;
         if (count++ == 0) {
             first = what;
         }
+    }
+
+    /** Whether the last check recorded an overflow; clears the flag. */
+    static boolean takeLast() {
+        boolean l = last;
+        last = false;
+        return l;
+    }
+
+    /** Marks the expression built for the result of an overflowed operation. */
+    static void mark(Object expression) {
+        if (expression != null) {
+            marked.add(expression);
+        }
+    }
+
+    /** The expressions of overflowed results since the last reset (identity set, read-only view). */
+    public static java.util.Set<Object> marked() {
+        return java.util.Collections.unmodifiableSet(marked);
     }
 
     static void checkInt(int opcode, int v1, int v2) {

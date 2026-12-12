@@ -66,4 +66,18 @@ class OverflowMonitorTest {
         OverflowMonitor.checkDoubleConvert(D2I, 2147483648.0);
         assertEquals(2, OverflowMonitor.count());
     }
+
+    @Test
+    void lastCheckAndMarksAreReported() {
+        OverflowMonitor.checkInt(edu.neu.ccs.prl.galette.internal.runtime.symbolic.SymbolicOpcodes.IMUL, 31, 3);
+        assertTrue(!OverflowMonitor.takeLast());
+        OverflowMonitor.checkInt(edu.neu.ccs.prl.galette.internal.runtime.symbolic.SymbolicOpcodes.IMUL, 31, -1615233870);
+        assertTrue(OverflowMonitor.takeLast());
+        assertTrue(!OverflowMonitor.takeLast());
+        Object e = new Object();
+        OverflowMonitor.mark(e);
+        assertTrue(OverflowMonitor.marked().contains(e));
+        OverflowMonitor.reset();
+        assertTrue(OverflowMonitor.marked().isEmpty());
+    }
 }

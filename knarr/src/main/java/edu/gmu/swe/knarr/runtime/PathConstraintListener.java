@@ -78,8 +78,13 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
                 if (Tag.isEmpty(t2) && v2 == 0) return t1;
             }
 
+            OverflowMonitor.takeLast();
             OverflowMonitor.checkInt(opcode, v1, v2);
+            boolean overflowed = OverflowMonitor.takeLast();
             Expression result = ExpressionBuilder.intBinary(opcode, l, r);
+            if (overflowed) {
+                OverflowMonitor.mark(result);
+            }
             return result == null ? Tag.union(t1, t2) : Tag.of(result);
         } finally {
             leave();
@@ -90,9 +95,14 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
     public Tag onIntUnary(int opcode, int value, Tag tag) {
         if (!enter()) return tag;
         try {
+            OverflowMonitor.takeLast();
             OverflowMonitor.checkIntUnary(opcode, value);
+            boolean overflowed = OverflowMonitor.takeLast();
             Expression e = ExpressionBuilder.cmpValue(ExpressionBuilder.exprForInt(tag, value));
             Expression result = ExpressionBuilder.intUnary(opcode, e);
+            if (overflowed) {
+                OverflowMonitor.mark(result);
+            }
             return result == null ? tag : Tag.of(result);
         } finally {
             leave();
@@ -145,10 +155,15 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
     public Tag onLongArith(int opcode, long v1, long v2, Tag t1, Tag t2) {
         if (!enter()) return Tag.union(t1, t2);
         try {
+            OverflowMonitor.takeLast();
             OverflowMonitor.checkLong(opcode, v1, v2);
+            boolean overflowed = OverflowMonitor.takeLast();
             Expression l = ExpressionBuilder.exprForLong(t1, v1);
             Expression r = ExpressionBuilder.exprForLong(t2, v2);
             Expression result = ExpressionBuilder.longBinary(opcode, l, r);
+            if (overflowed) {
+                OverflowMonitor.mark(result);
+            }
             return result == null ? Tag.union(t1, t2) : Tag.of(result);
         } finally {
             leave();
@@ -179,9 +194,14 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
 
     @Override
     public Tag onLongUnary(int opcode, long value, Tag tag) {
+        OverflowMonitor.takeLast();
         OverflowMonitor.checkLongUnary(opcode, value);
+        boolean overflowed = OverflowMonitor.takeLast();
         Expression e = ExpressionBuilder.exprForLong(tag, value);
         Expression result = ExpressionBuilder.longUnary(opcode, e);
+        if (overflowed) {
+            OverflowMonitor.mark(result);
+        }
         return result == null ? tag : Tag.of(result);
     }
 
@@ -230,19 +250,29 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
 
     @Override
     public Tag onLongConvert(int opcode, long value, Tag tag) {
+        OverflowMonitor.takeLast();
         if (!Tag.isEmpty(tag)) {
             OverflowMonitor.checkLongConvert(opcode, value);
         }
+        boolean overflowed = OverflowMonitor.takeLast();
         Expression e = ExpressionBuilder.exprForLong(tag, value);
         Expression result = ExpressionBuilder.convert(opcode, e);
+        if (overflowed) {
+            OverflowMonitor.mark(result);
+        }
         return result == null ? tag : Tag.of(result);
     }
 
     @Override
     public Tag onDoubleConvert(int opcode, double value, Tag tag) {
+        OverflowMonitor.takeLast();
         OverflowMonitor.checkDoubleConvert(opcode, value);
+        boolean overflowed = OverflowMonitor.takeLast();
         Expression e = ExpressionBuilder.exprForDouble(tag, value);
         Expression result = ExpressionBuilder.convert(opcode, e);
+        if (overflowed) {
+            OverflowMonitor.mark(result);
+        }
         return result == null ? tag : Tag.of(result);
     }
 
@@ -749,13 +779,19 @@ public final class PathConstraintListener implements SymbolicExecutionListener {
      */
     @Override
     public Tag onMathRound(boolean isFloat, double value, Tag tag) {
+        OverflowMonitor.takeLast();
         if (!Tag.isEmpty(tag)) {
             OverflowMonitor.checkRound(isFloat, value);
         }
+        boolean overflowed = OverflowMonitor.takeLast();
         Expression e = isFloat ? ExpressionBuilder.exprForFloat(tag, (float) value)
                 : ExpressionBuilder.exprForDouble(tag, value);
         Expression rounded = new UnaryOperation(Operator.ROUND, e);
-        return Tag.of(new UnaryOperation(Operator.R2BV, isFloat ? 32 : 64, rounded));
+        Expression result = new UnaryOperation(Operator.R2BV, isFloat ? 32 : 64, rounded);
+        if (overflowed) {
+            OverflowMonitor.mark(result);
+        }
+        return Tag.of(result);
     }
 
     /** Integer.compare / Long.compare: same CmpDifference marker as LCMP. */
